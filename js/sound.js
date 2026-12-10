@@ -1,4 +1,4 @@
-// sound.js — little sound effects made in code with the Web Audio API.
+// sound.js — little sound effects (Bitsy's voice has its own mute in voice.js) made in code with the Web Audio API.
 // No sound files to download, so they work offline and load instantly.
 
 let ctx = null;
@@ -9,7 +9,6 @@ export const isMuted = () => muted;
 export function setMuted(m) {
   muted = m;
   try { localStorage.setItem("dt-muted", m ? "1" : "0"); } catch {}
-  if (m && "speechSynthesis" in window) speechSynthesis.cancel();
 }
 
 // Browsers only allow sound after a tap, so the audio context starts on first use.

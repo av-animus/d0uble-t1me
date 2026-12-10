@@ -3,7 +3,7 @@
 // A miss on the quiz sends the player back for a little more practice, with no penalty.
 import { BITSY_SVG } from "./bitsy.js";
 import { sfx, isMuted, setMuted } from "./sound.js";
-import { speak, stopSpeaking } from "./voice.js";
+import { speak, stopSpeaking, isVoiceOff, setVoiceOff } from "./voice.js";
 import { JOKES } from "./jokes.js";
 import { LEVELS } from "./levels.js";
 import { SWITCHES, BULB } from "./switches.js";
@@ -82,13 +82,19 @@ setInterval(() => {
   if (!$("game").hidden && Date.now() - lastTouch > 3 * 60 * 1000) exitGame();
 }, 10000);
 
-// ---------- sound on/off ----------
+// ---------- two separate switches: Bitsy's voice, and sound effects ----------
 function updateMuteButton() {
   const m = isMuted();
-  $("muteBtn").setAttribute("aria-label", m ? "Sound off. Tap to turn on" : "Sound on. Tap to turn off");
+  $("muteBtn").setAttribute("aria-label", m ? "Sound effects off. Tap to turn on" : "Sound effects on. Tap to turn off");
+  $("muteBtn").setAttribute("aria-pressed", !m);
   $("muteBtn").classList.toggle("off", m);
+  const v = isVoiceOff();
+  $("voiceBtn").setAttribute("aria-label", v ? "Bitsy's voice off. Tap to turn on" : "Bitsy's voice on. Tap to turn off");
+  $("voiceBtn").setAttribute("aria-pressed", !v);
+  $("voiceBtn").classList.toggle("off", v);
 }
-$("muteBtn").addEventListener("click", () => { setMuted(!isMuted()); updateMuteButton(); });
+$("muteBtn").addEventListener("click", () => { setMuted(!isMuted()); updateMuteButton(); if (!isMuted()) sfx.tap(); });
+$("voiceBtn").addEventListener("click", () => { setVoiceOff(!isVoiceOff()); updateMuteButton(); if (!isVoiceOff()) speak("Hi! I'm talking again."); });
 
 // ---------- phase 1: Bitsy's bit of fact + the switches toy ----------
 function factPhase() {

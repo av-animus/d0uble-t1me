@@ -203,6 +203,12 @@ body:not(.math) .sum { visibility: hidden; }
   border: 2px solid #6b6f78; background: transparent; display: grid; place-items: center; flex: none;
 }
 .icon-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#muteBtn, #voiceBtn { width: auto; border-radius: 26px; padding: 0 14px 0 12px; gap: 6px; grid-auto-flow: column; }
+.btn-label { font-weight: 800; font-size: 15px; }
+#muteBtn.off, #voiceBtn.off { color: #8d939c; border-style: dashed; }
+#voiceBtn .cross { display: none; }
+#voiceBtn.off .cross { display: inline; }
+#voiceBtn.off .vlines { display: none; }
 #muteBtn .cross { display: none; }
 #muteBtn.off .cross { display: inline; }
 #muteBtn.off .waves { display: none; }

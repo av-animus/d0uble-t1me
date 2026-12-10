@@ -1,6 +1,15 @@
 // voice.js — Bitsy talks using the tablet's built-in text-to-speech.
 // Everything she says is also shown in a speech bubble, so it works with sound off too.
-import { isMuted } from "./sound.js";
+
+// Bitsy's voice has its own mute, separate from the sound effects.
+let voiceOff = false;
+try { voiceOff = localStorage.getItem("dt-voice-off") === "1"; } catch {}
+export const isVoiceOff = () => voiceOff;
+export function setVoiceOff(off) {
+  voiceOff = off;
+  try { localStorage.setItem("dt-voice-off", off ? "1" : "0"); } catch {}
+  if (off && "speechSynthesis" in window) speechSynthesis.cancel();
+}
 
 let voice = null;
 function pickVoice() {
@@ -16,7 +25,7 @@ if ("speechSynthesis" in window) {
 }
 
 export function speak(text) {
-  if (isMuted() || !("speechSynthesis" in window)) return;
+  if (voiceOff || !("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   if (voice) u.voice = voice;
