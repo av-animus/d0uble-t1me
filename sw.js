@@ -1,10 +1,12 @@
 // sw.js — the service worker. It saves every file the app needs, so the
 // clock opens with no internet. Bump VERSION whenever you change a file,
 // so tablets throw out the old copies and fetch the new ones.
-const VERSION = "dt-v2";
+const VERSION = "dt-v3";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest",
   "./css/style.css", "./js/app.js", "./js/time.js", "./js/bitsy.js",
+  "./js/game.js", "./js/levels.js", "./js/switches.js", "./js/jokes.js",
+  "./js/sound.js", "./js/voice.js", "./js/progress.js",
   "./fonts/silkscreen.woff2", "./fonts/nunito.woff2",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png",
 ];

@@ -1,6 +1,7 @@
 // app.js — clock mode: draws the lights, keeps them on time, and handles taps.
 import { GROUPS, clockParts, lightsFor, mathFor, isNight } from "./time.js";
 import { BITSY_SVG, CLOCK_LINES, NIGHT_LINES } from "./bitsy.js";
+import { startGame } from "./game.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -116,8 +117,8 @@ try { mathSaved = localStorage.getItem("dt-math") === "1"; } catch {}
 setMath(mathSaved);
 mathBtn.addEventListener("click", () => setMath(!document.body.classList.contains("math")));
 
-// The game arrives in step 3. For now Bitsy says so.
-$("playBtn").addEventListener("click", () => say("The game is coming soon! I'm practicing my jokes."));
+// The big yellow button starts the game (level 1 for now).
+$("playBtn").addEventListener("click", () => startGame(1));
 
 // ---------- 6. Keep the screen awake while the clock shows ----------
 // Supported on recent iPadOS and Android. If it isn't, the clock still works;

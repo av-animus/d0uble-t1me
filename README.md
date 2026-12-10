@@ -1,7 +1,7 @@
 # d0uble t1me
 
 A binary clock and learning game for kids, built as an installable web app for tablets.
-This is step 2 of the build plan: **clock mode**.
+Built so far: **clock mode** and **level 1** of the game (one light).
 
 ## What's here
 
@@ -12,6 +12,13 @@ This is step 2 of the build plan: **clock mode**.
 | `js/time.js` | The binary logic (time to digits, digit to lights). No screen code, so it's easy to test |
 | `js/app.js` | Clock mode: builds the lights, updates them, handles taps, keeps the screen awake |
 | `js/bitsy.js` | Bitsy the firefly as SVG, plus what she says |
+| `js/game.js` | The game: fact and toy, then practice, quiz, and a joke when you win |
+| `js/levels.js` | Each level's content (fact, rounds, quiz size, joke). Add new levels here |
+| `js/switches.js` | Drawings for level 1's switches toy |
+| `js/jokes.js` | Bitsy's 30 kid jokes |
+| `js/sound.js` | Sound effects made in code (Web Audio), with mute |
+| `js/voice.js` | Bitsy's voice, using the tablet's built-in text-to-speech |
+| `js/progress.js` | Saves stars, passed levels, jokes and facts on the tablet |
 | `manifest.webmanifest` | Makes it installable (name, icon, full screen, landscape) |
 | `sw.js` | The service worker. Saves the files so the app works offline |
 | `fonts/` | Silkscreen and Nunito, saved locally for offline use (both SIL Open Font License) |
