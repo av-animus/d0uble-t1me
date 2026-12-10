@@ -385,13 +385,15 @@ body:not(.math) .sum { visibility: hidden; }
 .mathrow { display: grid; justify-items: center; gap: 2px; }
 body:not(.math) .clock .mathrow, body:not(.math) .clock .mathrow *, .mathrow.hide, .mathrow.hide * { visibility: hidden !important; }
 .mcells { display: flex; gap: var(--gap); padding: 0 calc(var(--gap) * 1.2); }
-.mcell { width: var(--light); display: grid; justify-items: center; position: relative; visibility: hidden; }
-.mcell.lit { visibility: visible; }
-.marrow svg { width: calc(var(--light) * .26); height: calc(var(--light) * .42); fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.mnum { font: 400 calc(var(--light) * .36)/1 "Silkscreen", monospace; color: var(--ink); }
+.mcell { width: var(--light); display: grid; justify-items: center; position: relative; }
+/* off lights: gray arrow and a gray 0 (#8b919c on the background is 4.8:1, passes AA) */
+.mcell:not(.lit) .marrow svg { stroke: #5a606b; }
+.mcell:not(.lit) .mnum { color: #8b919c; }
+.marrow svg { width: calc(var(--light) * .26); height: calc(var(--light) * .34); fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mnum { font: 400 calc(var(--light) * .5)/1 "Silkscreen", monospace; color: var(--ink); }
 .mcell.plus::before {
   content: "+"; position: absolute; bottom: 0; left: calc(var(--gap) * -.5); transform: translateX(-50%);
-  font: 400 calc(var(--light) * .32)/1 "Silkscreen", monospace; color: var(--quiet);
+  font: 400 calc(var(--light) * .36)/1 "Silkscreen", monospace; color: var(--quiet); padding-bottom: calc(var(--light) * .07);
 }
-.mtotal { font: 400 calc(var(--light) * .34)/1 "Silkscreen", monospace; color: var(--glow); margin-top: 4px; white-space: nowrap; }
+.mtotal { font: 400 calc(var(--light) * .46)/1 "Silkscreen", monospace; color: var(--glow); margin-top: 4px; white-space: nowrap; }
 .solo-unit .mcells { padding: 0 36px; }
