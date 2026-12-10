@@ -264,8 +264,9 @@ body:not(.math) .sum { visibility: hidden; }
 /* practice and quiz board */
 .prompt { font-size: clamp(26px, 3.2vw, 40px); font-weight: 800; text-align: center; }
 .prompt b { font-family: "Silkscreen", monospace; font-weight: 400; color: var(--glow); font-size: 1.25em; }
-.group.solo { --light: clamp(110px, 18vh, 170px); --gap: calc(var(--light) * .2); padding: 22px 36px 18px; }
-.solo-sum { font-size: 24px; color: #fff; min-height: 1.2em; white-space: nowrap; }
+/* sizes live on the unit so the math row under the block lines up with the big lights */
+.solo-unit { --light: clamp(110px, 18vh, 170px); --gap: calc(var(--light) * .2); }
+.group.solo { padding: 22px 36px 18px; }
 .light:disabled { cursor: default; }
 .light:disabled:active { transform: none; }
 .light.blink { animation: blink-light .3s 3; }
@@ -375,3 +376,22 @@ body:not(.math) .sum { visibility: hidden; }
 .pick-name { font-weight: 800; font-size: 20px; }
 .pick-state { font-size: 16px; color: var(--quiet); }
 .answer { width: 96px; height: 96px; }
+
+/* ---------- "show my math": arrows and addition under each block ---------- */
+.unit { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+/* line the blocks up along their tops, so all the math rows sit on one line */
+.clock { align-items: flex-start; align-self: center; }
+.clock .colon { margin-top: calc(var(--light) * .8); padding-bottom: 0; }
+.mathrow { display: grid; justify-items: center; gap: 2px; }
+body:not(.math) .clock .mathrow, body:not(.math) .clock .mathrow *, .mathrow.hide, .mathrow.hide * { visibility: hidden !important; }
+.mcells { display: flex; gap: var(--gap); padding: 0 calc(var(--gap) * 1.2); }
+.mcell { width: var(--light); display: grid; justify-items: center; position: relative; visibility: hidden; }
+.mcell.lit { visibility: visible; }
+.marrow svg { width: calc(var(--light) * .26); height: calc(var(--light) * .42); fill: none; stroke: var(--glow); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mnum { font: 400 calc(var(--light) * .36)/1 "Silkscreen", monospace; color: var(--ink); }
+.mcell.plus::before {
+  content: "+"; position: absolute; bottom: 0; left: calc(var(--gap) * -.5); transform: translateX(-50%);
+  font: 400 calc(var(--light) * .32)/1 "Silkscreen", monospace; color: var(--quiet);
+}
+.mtotal { font: 400 calc(var(--light) * .34)/1 "Silkscreen", monospace; color: var(--glow); margin-top: 4px; white-space: nowrap; }
+.solo-unit .mcells { padding: 0 36px; }

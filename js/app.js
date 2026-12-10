@@ -1,7 +1,8 @@
 // app.js — clock mode: draws the lights, keeps them on time, and handles taps.
-import { GROUPS, clockParts, lightsFor, mathFor, isNight } from "./time.js";
+import { GROUPS, clockParts, lightsFor, isNight } from "./time.js";
 import { BITSY_SVG, CLOCK_LINES, NIGHT_LINES } from "./bitsy.js";
 import { startGame } from "./game.js";
+import { makeMathRow, updateMathRow } from "./mathrow.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,10 +30,11 @@ for (const [key, values] of Object.entries(GROUPS)) {
   });
   const digit = document.createElement("div");
   digit.className = "digit";
-  const sum = document.createElement("div");
-  sum.className = "sum";
-  box.append(row, digit, sum);
-  ui[key] = { values, lights, digit, sum };
+  box.append(row, digit);
+  // "show my math" lives under the colored block, outside it
+  const math = makeMathRow(values);
+  box.parentElement.append(math);
+  ui[key] = { values, lights, digit, math };
 }
 
 // ---------- 2. Bitsy (set up before the first render, which sets her mood) ----------
@@ -76,12 +78,13 @@ function render(now = new Date()) {
 
   for (const [key, g] of Object.entries(ui)) {
     const n = t.digits[key];
-    lightsFor(n, g.values).forEach((on, i) => {
+    const lit = lightsFor(n, g.values);
+    lit.forEach((on, i) => {
       g.lights[i].classList.toggle("on", on);
       g.lights[i].setAttribute("aria-pressed", on); // screen readers hear on/off
     });
     g.digit.textContent = n;
-    g.sum.textContent = mathFor(n, g.values);
+    updateMathRow(g.math, g.values, lit);
   }
   $("readout").textContent = `${t.hours}:${String(t.minutes).padStart(2, "0")}`;
   $("ampm").innerHTML = t.isPM ? MOON : SUN;

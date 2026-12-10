@@ -9,6 +9,7 @@ import { LEVELS } from "./levels.js";
 import { SWITCHES, BULB } from "./switches.js";
 import * as progress from "./progress.js";
 import { lightsFor } from "./time.js";
+import { makeMathRow, updateMathRow } from "./mathrow.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -226,7 +227,7 @@ function board({ prompt, lights, canTap, showMath, isNew }) {
   const vals = level.values;
   stage.innerHTML = `
     <div class="prompt">${prompt}</div>
-    <div class="group hours solo">
+    <div class="unit solo-unit"><div class="group hours solo">
       <div class="row">
         ${vals.map((v, i) => `
           <div class="cell ${isNew && i === 0 && vals.length > 1 ? "new-light" : ""}"><span class="value">${v}</span>
@@ -234,15 +235,17 @@ function board({ prompt, lights, canTap, showMath, isNew }) {
           </div>`).join("")}
       </div>
       <div class="digit" id="soloDigit">&nbsp;</div>
-      <div class="solo-sum" id="soloSum">&nbsp;</div>
-    </div>`;
+    </div></div>`;
   const els = [...stage.querySelectorAll(".light")];
   const read = () => els.reduce((sum, el, i) => sum + (el.classList.contains("on") ? vals[i] : 0), 0);
   const mathText = () => {
     const used = vals.filter((v, i) => els[i].classList.contains("on"));
     return used.length > 1 ? `${used.join(" + ")} = ${read()}` : String(read());
   };
-  const showSum = () => { if (showMath && vals.length > 1) $("soloSum").textContent = mathText(); };
+  // the arrows-and-addition row under the block (practice only, and only with 2+ lights)
+  let math = null;
+  if (vals.length > 1) { math = makeMathRow(vals); stage.querySelector(".solo-unit").append(math); math.classList.toggle("hide", !showMath); }
+  const showSum = () => { if (math) updateMathRow(math, vals, els.map((el) => el.classList.contains("on"))); };
   showSum();
   if (canTap) {
     els.forEach((el) => el.addEventListener("click", () => {
@@ -253,8 +256,9 @@ function board({ prompt, lights, canTap, showMath, isNew }) {
       showSum();
     }));
   }
-  const set = (n) => lightsFor(n, vals).forEach((on, i) => { els[i].classList.toggle("on", on); els[i].setAttribute("aria-pressed", on); });
-  return { els, read, set, mathText };
+  const set = (n) => { lightsFor(n, vals).forEach((on, i) => { els[i].classList.toggle("on", on); els[i].setAttribute("aria-pressed", on); }); showSum(); };
+  const reveal = () => { if (math) { math.classList.remove("hide"); showSum(); } };
+  return { els, read, set, mathText, reveal };
 }
 
 // Build a mixed list of questions: "make" a number, or "read" the lights.
@@ -276,7 +280,7 @@ function ask(q, hints, isNew, done) {
     if (ok) {
       sfx.right(); cheer(); addStar();
       $("soloDigit").textContent = q.answer;
-      if (!one) $("soloSum").textContent = b.mathText();
+      b.reveal();
       say(rightLine());
     }
     setActions("");
@@ -295,7 +299,7 @@ function ask(q, hints, isNew, done) {
     if (hints) {
       b.set(q.answer);
       $("soloDigit").textContent = q.answer;
-      if (!one) $("soloSum").textContent = b.mathText();
+      b.reveal();
       say(one ? `Here's ${q.answer}: the light is ${q.answer ? "on" : "off"}. You'll get the next one!`
               : `Here's ${q.answer}: ${b.mathText()}. You'll get the next one!`);
     } else {
