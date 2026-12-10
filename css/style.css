@@ -11,7 +11,7 @@
   --ink: #f3f4ef;
   --quiet: #c9ccc4;
   --yellow: #e8d44d;      /* the TIME lettering */
-  --hours: #7fa82e;       /* green panel */
+  --hours: #557d18;       /* green panel, deepened from the build's #7fa82e so white text passes WCAG AA (4.85:1) */
   --minutes: #2f55a4;     /* blue panel */
   --glow: #f5e27a;
 
