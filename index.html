@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets the clock use the whole tablet screen; the CSS pads for notches -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>d0uble t1me</title>
+  <meta name="claude:search" content="A binary clock for kids on a tablet. Lights worth 8, 4, 2 and 1 show each digit of the time, read left to right. Tap a light to see its value. A firefly mascot named Bitsy sits in the corner.">
+  <meta name="theme-color" content="#23262b">
+  <!-- These make it installable: "Add to Home Screen" on iPad, "Install app" on Android -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="screen" id="screen">
+
+    <!-- Top bar: title, AM/PM sun or moon, and the digital readout -->
+    <header class="top">
+      <h1 class="brand">TIME</h1>
+      <div class="readout" aria-live="polite">
+        <span class="ampm" id="ampm" aria-hidden="true"></span>
+        <span id="readout">--:--</span>
+        <span class="ampm-word" id="ampmWord">AM</span>
+      </div>
+    </header>
+
+    <!-- The binary clock. app.js builds the lights inside each group. -->
+    <section class="clock" aria-label="Binary clock">
+      <div class="group hours" id="g-ht" data-label="Hour tens"></div>
+      <div class="group hours" id="g-ho" data-label="Hour ones"></div>
+      <div class="colon" aria-hidden="true"><i></i><i></i></div>
+      <div class="group minutes" id="g-mt" data-label="Minute tens"></div>
+      <div class="group minutes" id="g-mo" data-label="Minute ones"></div>
+    </section>
+
+    <!-- Bottom bar: math toggle, Bitsy, and the play button -->
+    <footer class="bottom">
+      <button class="pill" id="mathBtn" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Show my math
+      </button>
+      <div class="bitsy-spot">
+        <div class="speech" id="speech" hidden></div>
+        <button class="bitsy-btn" id="bitsyBtn" aria-label="Bitsy the firefly"></button>
+      </div>
+      <button class="play" id="playBtn" aria-label="Play the game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+      </button>
+    </footer>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

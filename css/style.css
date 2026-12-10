@@ -1,0 +1,180 @@
+/* d0uble t1me — styles
+   Colors and the blocky font come from the original physical build:
+   green panels for hours, blue panels for minutes, white dome lights. */
+
+@font-face { font-family: "Silkscreen"; src: url("../fonts/silkscreen.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("../fonts/nunito.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  --bg: #23262b;          /* charcoal, like the TIME panel */
+  --panel: #15171a;       /* darker, for the LCD readout */
+  --ink: #f3f4ef;
+  --quiet: #c9ccc4;
+  --yellow: #e8d44d;      /* the TIME lettering */
+  --hours: #7fa82e;       /* green panel */
+  --minutes: #2f55a4;     /* blue panel */
+  --glow: #f5e27a;
+
+  /* One number sizes everything: the light diameter.
+     It grows with the screen but never gets too small for a finger (60px). */
+  --light: clamp(56px, min(5.6vw, 14vh), 120px);
+  --gap: calc(var(--light) * 0.16);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
+body {
+  font-family: "Nunito", system-ui, sans-serif;
+  font-weight: 600;
+  overflow: hidden;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;           /* no double-tap zoom on fast taps */
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+.screen {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(24px, env(safe-area-inset-top)) max(32px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom)) max(32px, env(safe-area-inset-left));
+  gap: 16px;
+}
+
+/* ---------- top bar ---------- */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.brand { margin: 0; font: 400 clamp(32px, 4.5vw, 56px)/1 "Silkscreen", monospace; color: var(--yellow); }
+.readout {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--panel); border-radius: 12px; padding: 10px 20px;
+  font: 400 clamp(30px, 4.2vw, 54px)/1 "Silkscreen", monospace; white-space: nowrap;
+}
+.ampm { width: 1.1em; height: 1.1em; display: inline-flex; }
+.ampm svg { width: 100%; height: 100%; }
+.ampm-word { font-size: 0.5em; color: var(--quiet); }
+
+/* ---------- the clock ---------- */
+.clock { display: flex; justify-content: center; align-items: center; gap: calc(var(--gap) * 1.6); }
+
+.group {
+  border-radius: 16px;
+  padding: calc(var(--gap) * 1.2) calc(var(--gap) * 1.2) calc(var(--gap) * 0.9);
+  display: grid; justify-items: center; gap: calc(var(--gap) * 0.7);
+}
+.group.hours   { background: var(--hours); }
+.group.minutes { background: var(--minutes); }
+
+.row { display: flex; gap: var(--gap); }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
+.value { font: 400 calc(var(--light) * 0.26)/1 "Silkscreen", monospace; color: #fff; }
+
+/* A light is a button so it works with touch, mouse and keyboard */
+.light {
+  width: var(--light); height: var(--light);
+  border-radius: 50%; padding: 0;
+  border: 3px solid rgba(255,255,255,.35);
+  background: rgba(0,0,0,.28);
+  box-shadow: inset 0 4px 10px rgba(0,0,0,.35);
+  transition: background .35s, box-shadow .35s, border-color .35s, transform .12s;
+}
+.light.on {
+  border-color: #fff;
+  background: radial-gradient(circle at 40% 35%, #fff 0%, #fffbe0 45%, var(--glow) 100%);
+  box-shadow: 0 0 calc(var(--light) * .35) calc(var(--light) * .08) rgba(255,240,160,.55);
+}
+.light:active { transform: scale(.94); }
+
+/* The bubble that pops up when you tap a light: "8" */
+.bubble {
+  position: absolute; bottom: calc(100% - 4px); left: 50%;
+  transform: translate(-50%, 0);
+  background: #fff; color: #15171a; border-radius: 12px;
+  padding: 6px 12px; font: 400 calc(var(--light) * .34)/1 "Silkscreen", monospace;
+  pointer-events: none; animation: pop 1.4s ease-out forwards; z-index: 2;
+}
+.bubble::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -8px;
+  border: 8px solid transparent; border-top-color: #fff; }
+@keyframes pop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); }
+  15% { opacity: 1; transform: translate(-50%, -6px) scale(1.05); }
+  25% { transform: translate(-50%, -6px) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -14px); }
+}
+
+/* The digit and its sum under each group */
+.digit { font: 400 calc(var(--light) * .62)/1 "Silkscreen", monospace; }
+.sum { font-size: calc(var(--light) * .28); color: #fff; min-height: 1.2em; white-space: nowrap; opacity: .9; }
+body:not(.math) .sum { visibility: hidden; }
+
+.colon { display: grid; gap: calc(var(--light) * .5); padding-bottom: calc(var(--light) * .6); }
+.colon i { width: calc(var(--light) * .17); height: calc(var(--light) * .17); border-radius: 3px; background: var(--ink); animation: tick 2s steps(1) infinite; }
+@keyframes tick { 50% { opacity: .35; } }
+
+/* ---------- bottom bar ---------- */
+.bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.pill {
+  min-height: 52px; padding: 0 22px; border-radius: 26px;
+  border: 2px solid #6b6f78; background: transparent;
+  display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px;
+}
+.pill svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 3; fill: none; stroke-linecap: round; }
+.pill[aria-pressed="true"] { background: var(--glow); border-color: var(--glow); color: #15171a; }
+
+.play {
+  width: 84px; height: 84px; border-radius: 50%; border: 0;
+  background: var(--yellow); color: #15171a;
+  display: grid; place-items: center;
+  box-shadow: 0 6px 0 #a8931f;
+}
+.play:active { transform: translateY(4px); box-shadow: 0 2px 0 #a8931f; }
+.play svg { width: 40px; height: 40px; fill: currentColor; margin-left: 6px; }
+
+.bitsy-spot { position: relative; display: flex; align-items: flex-end; }
+.bitsy-btn { width: 130px; height: 116px; padding: 0; border: 0; background: none; }
+.bitsy-btn svg { width: 100%; height: 100%; overflow: visible; }
+.speech {
+  position: absolute; right: 100%; bottom: 60%; margin-right: 6px;
+  background: #fff; color: #15171a; border-radius: 16px; padding: 10px 16px;
+  font-weight: 800; font-size: 18px; width: max-content; max-width: 300px;
+  animation: pop-in .25s ease-out;
+}
+@keyframes pop-in { from { opacity: 0; transform: scale(.8); } }
+
+/* ---------- Bitsy's animations (shared with the game later) ---------- */
+.bitsy g, .bitsy circle { transform-box: fill-box; transform-origin: center; }
+.bitsy .bob { animation: bob 2.4s ease-in-out infinite; }
+.bitsy .halo, .bitsy .tail { animation: pulse 2s ease-in-out infinite; }
+.bitsy .wing { animation: flap .22s ease-in-out infinite; }
+.bitsy .eyes { animation: blink 4s infinite; }
+.bitsy .tip { animation: twinkle 1.2s ease-in-out infinite; }
+.bitsy.cheer .bob { animation: hop .7s ease-in-out 2; }
+.bitsy.sleepy .bob { animation: sway 4s ease-in-out infinite; }
+.bitsy.sleepy .halo, .bitsy.sleepy .tail { animation: pulse 5s ease-in-out infinite; opacity: .45; }
+.bitsy.sleepy .wing { animation: none; }
+.bitsy .closed { display: none; }
+.bitsy.sleepy .open { display: none; }
+.bitsy.sleepy .closed { display: inline; }
+
+@keyframes bob { 50% { transform: translateY(-8px); } }
+@keyframes hop { 30% { transform: translateY(-30px) rotate(-6deg); } 60% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes sway { 0%,100% { transform: translateY(4px) rotate(-3deg); } 50% { transform: translateY(8px) rotate(3deg); } }
+@keyframes pulse { 0%,100% { opacity: .6; transform: scale(.93); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes flap { 50% { transform: scaleY(.45); } }
+@keyframes blink { 0%,92%,100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes twinkle { 50% { opacity: .55; } }
+
+/* ---------- portrait: stack hours above minutes ---------- */
+@media (orientation: portrait) {
+  :root { --light: clamp(52px, 9vw, 100px); }
+  .clock { flex-wrap: wrap; align-content: center; row-gap: 32px; }
+  /* the colon becomes an invisible full-width line break between hours and minutes */
+  .colon { flex-basis: 100%; height: 0; padding: 0; overflow: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
