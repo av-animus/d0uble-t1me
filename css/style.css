@@ -193,13 +193,22 @@ body:not(.math) .sum { visibility: hidden; }
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-columns: minmax(0, 1fr);
-  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right))
+  /* no top padding: the header bar below runs edge to edge and brings its own */
+  padding: 0 max(28px, env(safe-area-inset-right))
            calc(28px + env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
-  gap: 12px;
+  gap: 16px;
 }
 
 /* ---------- header ---------- */
-.game-top { display: flex; align-items: center; gap: 16px; }
+/* The header is a darker bar, so the controls read as separate from the game below.
+   Negative side margins stretch it past the game's padding to the screen edges.
+   #e8d44d title on #1a1c20 is 11.3:1 and white on #1a1c20 is 17:1, both pass AA. */
+.game-top {
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 calc(-1 * max(28px, env(safe-area-inset-right))) 0 calc(-1 * max(28px, env(safe-area-inset-left)));
+  padding: max(14px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 14px max(28px, env(safe-area-inset-left));
+  background: #1a1c20; border-bottom: 2px solid #33373f;
+}
 .level-title { margin: 0; font: 400 clamp(20px, 2.6vw, 30px)/1 "Silkscreen", monospace; color: var(--yellow); white-space: nowrap; }
 .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .icon-btn {
@@ -269,13 +278,13 @@ body:not(.math) .sum { visibility: hidden; }
 .prompt { font-size: clamp(26px, 3.2vw, 40px); font-weight: 800; text-align: center; }
 .prompt b { font-family: "Silkscreen", monospace; font-weight: 400; color: var(--glow); font-size: 1.25em; }
 /* sizes live on the unit so the math row under the block lines up with the big lights */
-.solo-unit { --light: clamp(110px, 18vh, 170px); --gap: calc(var(--light) * .2); }
+.solo-unit { --light: clamp(96px, 15vh, 140px); --gap: calc(var(--light) * .2); }
 .group.solo { padding: 22px 36px 18px; }
 .light:disabled { cursor: default; }
 .light:disabled:active { transform: none; }
 .light.blink { animation: blink-light .3s 3; }
 @keyframes blink-light { 50% { transform: scale(1.12); border-color: var(--glow); } }
-.group.solo .digit { font-size: 96px; min-height: 96px; }
+.group.solo .digit { font-size: 80px; min-height: 80px; }
 .group.solo .value { font-size: 26px; }
 
 /* banners: quiz intro, try again, win */
