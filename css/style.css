@@ -106,7 +106,8 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 }
 
 /* The digit and its sum under each group */
-.digit { font: 400 calc(var(--light) * .62)/1 "Silkscreen", monospace; }
+/* the digit each block adds up to: big, so it reads from across the room */
+.digit { font: 400 calc(var(--light) * .95)/1 "Silkscreen", monospace; }
 .sum { font-size: calc(var(--light) * .28); color: #fff; min-height: 1.2em; white-space: nowrap; opacity: .9; }
 body:not(.math) .sum { visibility: hidden; }
 
@@ -271,7 +272,7 @@ body:not(.math) .sum { visibility: hidden; }
 .light:disabled:active { transform: none; }
 .light.blink { animation: blink-light .3s 3; }
 @keyframes blink-light { 50% { transform: scale(1.12); border-color: var(--glow); } }
-.group.solo .digit { font-size: 64px; min-height: 64px; }
+.group.solo .digit { font-size: 96px; min-height: 96px; }
 .group.solo .value { font-size: 26px; }
 
 /* banners: quiz intro, try again, win */
@@ -397,3 +398,7 @@ body:not(.math) .clock .mathrow, body:not(.math) .clock .mathrow *, .mathrow.hid
 }
 .mtotal { font: 400 calc(var(--light) * .46)/1 "Silkscreen", monospace; color: var(--glow); margin-top: 4px; white-space: nowrap; }
 .solo-unit .mcells { padding: 0 36px; }
+/* the game board's lights are huge, so keep its math row a size that still fits above Bitsy */
+.solo-unit .mnum { font-size: 52px; }
+.solo-unit .mtotal { font-size: 44px; }
+.solo-unit .marrow svg { height: 44px; }
