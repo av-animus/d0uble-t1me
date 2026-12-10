@@ -264,8 +264,8 @@ body:not(.math) .sum { visibility: hidden; }
 /* practice and quiz board */
 .prompt { font-size: clamp(26px, 3.2vw, 40px); font-weight: 800; text-align: center; }
 .prompt b { font-family: "Silkscreen", monospace; font-weight: 400; color: var(--glow); font-size: 1.25em; }
-.group.solo { padding: 22px 36px 18px; }
-.light.big { --light: clamp(110px, 18vh, 170px); }
+.group.solo { --light: clamp(110px, 18vh, 170px); --gap: calc(var(--light) * .2); padding: 22px 36px 18px; }
+.solo-sum { font-size: 24px; color: #fff; min-height: 1.2em; white-space: nowrap; }
 .light:disabled { cursor: default; }
 .light:disabled:active { transform: none; }
 .light.blink { animation: blink-light .3s 3; }
@@ -330,3 +330,48 @@ body:not(.math) .sum { visibility: hidden; }
   .sw { height: 100px; }
   .sw svg { height: 92px; }
 }
+
+/* ---------- level 2: the patterns toy ---------- */
+.toy { width: 100%; display: grid; justify-items: center; gap: 18px; }
+.lamps { display: flex; align-items: center; gap: 28px; }
+.lamp-card { background: var(--hours); border-radius: 18px; padding: 12px 18px; display: grid; justify-items: center; gap: 6px; }
+.lamp-card .value { font-size: 26px; }
+.lamp { width: 110px; height: 130px; border: 0; background: none; padding: 0; }
+.lamp .bulb { width: 100%; height: 100%; }
+.lamp .bulb .glass { fill: #2c3a14; }
+.lamp.on .bulb .glass { fill: #fff3a0; filter: drop-shadow(0 0 16px rgba(255, 240, 160, .9)); }
+.lamp.on .bulb .filament { stroke: #e0a419; }
+.lamp.on .bulb .rays { opacity: 1; }
+.lamp-now { display: grid; justify-items: center; gap: 4px; min-width: 120px; }
+.lamp-now .bits { font: 400 52px/1 "Silkscreen", monospace; letter-spacing: 6px; }
+.lamp-now .eq { font: 400 30px/1 "Silkscreen", monospace; color: var(--glow); }
+.shelf { display: flex; gap: 14px; }
+.slot { width: 110px; height: 84px; border-radius: 14px; border: 2px dashed #6b6f78; display: grid; place-items: center; align-content: center; gap: 4px; color: #6b6f78; }
+.slot .bits { font: 400 26px/1 "Silkscreen", monospace; letter-spacing: 3px; }
+.slot .eq { font: 400 18px/1 "Silkscreen", monospace; }
+.slot.found { border: 2px solid var(--glow); color: var(--ink); background: #2c3036; animation: pop-in .3s ease-out; }
+.slot.found .eq { color: var(--glow); }
+.doubling { display: flex; gap: 12px; align-items: center; color: var(--quiet); font-size: 18px; }
+.doubling b { color: var(--ink); }
+.doubling .arrow { color: var(--glow); font-size: 24px; }
+
+/* a light joining the board for the first time */
+.new-light { animation: arrive .9s cubic-bezier(.2, 1.4, .4, 1); }
+.new-light .light { box-shadow: 0 0 0 6px var(--glow); }
+@keyframes arrive { from { transform: translateX(-60px) scale(.3); opacity: 0; } }
+
+/* ---------- level picker ---------- */
+.picker { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; }
+.pick {
+  width: 220px; padding: 22px 16px; border-radius: 22px; border: 3px solid #6b6f78; background: #2c3036;
+  display: grid; justify-items: center; gap: 10px;
+}
+.pick:not(:disabled):active { transform: scale(.97); }
+.pick.done { border-color: var(--glow); }
+.pick:disabled { opacity: .45; cursor: default; }
+.pick-n { font: 400 56px/1 "Silkscreen", monospace; color: var(--yellow); }
+.pick-lights { display: flex; gap: 8px; }
+.pick-lights i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, #f5e27a); box-shadow: 0 0 10px rgba(255, 240, 160, .6); }
+.pick-name { font-weight: 800; font-size: 20px; }
+.pick-state { font-size: 16px; color: var(--quiet); }
+.answer { width: 96px; height: 96px; }

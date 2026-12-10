@@ -8,6 +8,7 @@ import { JOKES } from "./jokes.js";
 import { LEVELS } from "./levels.js";
 import { SWITCHES, BULB } from "./switches.js";
 import * as progress from "./progress.js";
+import { lightsFor } from "./time.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -57,15 +58,44 @@ function setDots(total, done, results = []) {
 }
 
 // ---------- opening and closing the game ----------
-export function startGame(levelNumber = 1) {
-  level = LEVELS[levelNumber];
+export function startGame(levelNumber) {
   $("screen").hidden = true;
   $("game").hidden = false;
-  $("levelTitle").textContent = level.title;
   showStars();
   updateMuteButton();
   lastTouch = Date.now();
+  if (levelNumber) return beginLevel(levelNumber);
+  // First time: straight into level 1. After that: pick a level.
+  if (progress.load().passed.length === 0) beginLevel(1);
+  else levelPicker();
+}
+
+function beginLevel(n) {
+  level = LEVELS[n];
+  $("levelTitle").textContent = level.title;
   factPhase();
+}
+
+// Unlocked levels: level 1, plus any level whose previous level is passed
+function levelPicker() {
+  clearTimers();
+  const p = progress.load();
+  $("levelTitle").textContent = "Pick a level";
+  $("dots").innerHTML = "";
+  stage.innerHTML = `<div class="picker">${Object.values(LEVELS).map((l) => {
+    const open = l.n === 1 || p.passed.includes(l.n - 1);
+    const done = p.passed.includes(l.n);
+    return `<button class="pick ${done ? "done" : ""}" data-n="${l.n}" ${open ? "" : "disabled"}>
+      <span class="pick-n">${l.n}</span>
+      <span class="pick-lights">${l.values.map(() => "<i></i>").join("")}</span>
+      <span class="pick-name">${l.title.split(": ")[1]}</span>
+      <span class="pick-state">${done ? "Passed" : open ? "Play" : "Locked"}</span>
+    </button>`;
+  }).join("")}</div>`;
+  const nextUp = Object.values(LEVELS).find((l) => !p.passed.includes(l.n) && (l.n === 1 || p.passed.includes(l.n - 1)));
+  say(nextUp ? `Ready for level ${nextUp.n}? Or play one you've already passed!` : "You passed every level so far! Play any one again.");
+  setActions("");
+  stage.querySelectorAll(".pick").forEach((b) => b.addEventListener("click", () => { sfx.tap(); beginLevel(Number(b.dataset.n)); }));
 }
 
 function exitGame() {
@@ -96,14 +126,24 @@ function updateMuteButton() {
 $("muteBtn").addEventListener("click", () => { setMuted(!isMuted()); updateMuteButton(); if (!isMuted()) sfx.tap(); });
 $("voiceBtn").addEventListener("click", () => { setVoiceOff(!isVoiceOff()); updateMuteButton(); if (!isVoiceOff()) speak("Hi! I'm talking again."); });
 
-// ---------- phase 1: Bitsy's bit of fact + the switches toy ----------
+// ---------- phase 1: Bitsy's bit of fact + a "try it yourself" toy ----------
 function factPhase() {
   clearTimers();
   $("dots").innerHTML = "";
-  const flipped = new Set();
-  stage.innerHTML = `
-    <div class="fact-card"><span class="tag">Bitsy's bit of fact</span><p>${level.fact}</p></div>
-    <div class="switches">
+  stage.innerHTML = `<div class="fact-card"><span class="tag">Bitsy's bit of fact</span><p>${level.fact}</p></div><div id="toy" class="toy"></div>`;
+  setActions(`<button class="big-btn" id="toPractice">Let's practice</button>`);
+  say(level.fact);
+  progress.update((p) => { if (!p.facts.includes(level.n)) p.facts.push(level.n); });
+  const toyDone = () => { $("toPractice").classList.add("pulse"); cheer(); };
+  TOYS[level.toy]($("toy"), toyDone);
+  $("toPractice").addEventListener("click", () => { sfx.tap(); practicePhase(level.practiceRounds, true); });
+}
+
+const TOYS = {
+  // Level 1: four kinds of switches, each a bulb that shows 1 or 0
+  switches(box, done) {
+    const flipped = new Set();
+    box.innerHTML = `<div class="switches">
       ${SWITCHES.map((s) => `
         <div class="sw-card" data-id="${s.id}">
           ${BULB}
@@ -112,119 +152,189 @@ function factPhase() {
           <div class="bit">0</div>
         </div>`).join("")}
     </div>`;
-  setActions(`<button class="big-btn" id="toPractice">Let's practice</button>`);
-  say(level.fact);
-  progress.update((p) => { if (!p.facts.includes(1)) p.facts.push(1); });
-
-  stage.querySelectorAll(".sw-card").forEach((card) => {
-    card.querySelector(".sw").addEventListener("click", (e) => {
-      const on = !card.classList.contains("on");
-      card.classList.toggle("on", on);
-      e.currentTarget.setAttribute("aria-pressed", on);
-      card.querySelector(".bit").textContent = on ? "1" : "0";
-      sfx.flip(on);
-      flipped.add(card.dataset.id);
-      if (flipped.size === SWITCHES.length) {
-        say("You tried them all! Every switch is either on or off. That's 1 or 0.");
-        $("toPractice").classList.add("pulse");
-        cheer();
-      } else {
-        say(on ? "On! That's a 1." : "Off! That's a 0.");
-      }
+    box.querySelectorAll(".sw-card").forEach((card) => {
+      card.querySelector(".sw").addEventListener("click", (e) => {
+        const on = !card.classList.contains("on");
+        card.classList.toggle("on", on);
+        e.currentTarget.setAttribute("aria-pressed", on);
+        card.querySelector(".bit").textContent = on ? "1" : "0";
+        sfx.flip(on);
+        flipped.add(card.dataset.id);
+        if (flipped.size === SWITCHES.length) {
+          say("You tried them all! Every switch is either on or off. That's 1 or 0.");
+          done();
+        } else {
+          say(on ? "On! That's a 1." : "Off! That's a 0.");
+        }
+      });
     });
-  });
-  $("toPractice").addEventListener("click", () => { sfx.tap(); practicePhase(level.practiceRounds); });
-}
+  },
 
-// ---------- the single-light board used by practice and the quiz ----------
-function board({ prompt, lit, canTap }) {
+  // Level 2: two lamps. Find every pattern they can make; Bitsy counts them.
+  patterns(box, done) {
+    const vals = level.values;                       // [2, 1]
+    const all = 2 ** vals.length;                    // 4 patterns
+    const found = new Set();
+    const state = vals.map(() => false);
+    const bitsOf = (st) => st.map((b) => (b ? "1" : "0")).join("");
+    const numOf = (st) => st.reduce((sum, b, i) => sum + (b ? vals[i] : 0), 0);
+    box.innerHTML = `
+      <div class="lamps">
+        ${vals.map((v, i) => `
+          <div class="lamp-card"><div class="value">${v}</div>
+            <button class="lamp" data-i="${i}" aria-pressed="false" aria-label="Lamp worth ${v}">${BULB}</button>
+          </div>`).join("")}
+        <div class="lamp-now"><div class="bits" id="nowBits">${bitsOf(state)}</div><div class="eq" id="nowNum">= 0</div></div>
+      </div>
+      <div class="shelf" aria-label="Patterns found">
+        ${Array.from({ length: all }, (_, n) => `<div class="slot" data-n="${n}"><span class="bits">??</span><span class="eq"></span></div>`).join("")}
+      </div>
+      <div class="doubling"><span><b>1 light</b> = 2 patterns</span><span class="arrow">&rarr;</span><span><b>2 lights</b> = 4 patterns</span></div>`;
+    const record = () => {
+      const bits = bitsOf(state), n = numOf(state);
+      $("nowBits").textContent = bits;
+      $("nowNum").textContent = `= ${n}`;
+      if (found.has(bits)) return say(`${bits.split("").join(" ")}. That's ${n}. You found that one already!`);
+      found.add(bits);
+      const slot = box.querySelector(`.slot[data-n="${n}"]`);
+      slot.classList.add("found");
+      slot.innerHTML = `<span class="bits">${bits}</span><span class="eq">= ${n}</span>`;
+      if (found.size === all) {
+        say(`You found all ${all}! Two lights make 4 patterns, so you can count from 0 to 3.`);
+        sfx.right();
+        done();
+      } else {
+        say(`New pattern! ${bits.split("").join(" ")} is ${n}. ${all - found.size} to go.`);
+      }
+    };
+    box.querySelectorAll(".lamp").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.i);
+      state[i] = !state[i];
+      b.classList.toggle("on", state[i]);
+      b.setAttribute("aria-pressed", state[i]);
+      sfx.flip(state[i]);
+      record();
+    }));
+    // all-off (00 = 0) counts as found from the start, so kids see it's a pattern too
+    later(() => { found.add(bitsOf(state)); const s0 = box.querySelector('.slot[data-n="0"]'); s0.classList.add("found"); s0.innerHTML = `<span class="bits">${bitsOf(state)}</span><span class="eq">= 0</span>`; }, 0);
+  },
+};
+
+// ---------- the light board used by practice and the quiz ----------
+// Lights are worth level.values (biggest on the left). Returns helpers to read it.
+function board({ prompt, lights, canTap, showMath, isNew }) {
+  const vals = level.values;
   stage.innerHTML = `
     <div class="prompt">${prompt}</div>
     <div class="group hours solo">
-      <div class="cell"><span class="value">1</span>
-        <button class="light big ${lit ? "on" : ""}" id="soloLight" aria-pressed="${lit}" aria-label="Light worth 1" ${canTap ? "" : "disabled"}></button>
+      <div class="row">
+        ${vals.map((v, i) => `
+          <div class="cell ${isNew && i === 0 && vals.length > 1 ? "new-light" : ""}"><span class="value">${v}</span>
+            <button class="light big ${lights[i] ? "on" : ""}" data-i="${i}" aria-pressed="${lights[i]}" aria-label="Light worth ${v}" ${canTap ? "" : "disabled"}></button>
+          </div>`).join("")}
       </div>
       <div class="digit" id="soloDigit">&nbsp;</div>
+      <div class="solo-sum" id="soloSum">&nbsp;</div>
     </div>`;
-  const light = $("soloLight");
+  const els = [...stage.querySelectorAll(".light")];
+  const read = () => els.reduce((sum, el, i) => sum + (el.classList.contains("on") ? vals[i] : 0), 0);
+  const mathText = () => {
+    const used = vals.filter((v, i) => els[i].classList.contains("on"));
+    return used.length > 1 ? `${used.join(" + ")} = ${read()}` : String(read());
+  };
+  const showSum = () => { if (showMath && vals.length > 1) $("soloSum").textContent = mathText(); };
+  showSum();
   if (canTap) {
-    light.addEventListener("click", () => {
-      const on = !light.classList.contains("on");
-      light.classList.toggle("on", on);
-      light.setAttribute("aria-pressed", on);
+    els.forEach((el) => el.addEventListener("click", () => {
+      const on = !el.classList.contains("on");
+      el.classList.toggle("on", on);
+      el.setAttribute("aria-pressed", on);
       sfx.flip(on);
-    });
+      showSum();
+    }));
   }
-  return light;
+  const set = (n) => lightsFor(n, vals).forEach((on, i) => { els[i].classList.toggle("on", on); els[i].setAttribute("aria-pressed", on); });
+  return { els, read, set, mathText };
 }
-const isLit = () => $("soloLight").classList.contains("on");
 
-// Build a mixed list of questions: "make" a number, or "read" the light.
+// Build a mixed list of questions: "make" a number, or "read" the lights.
+// Answers spread over the level's range so every number comes up.
 function makeQuestions(n) {
-  const kinds = [];
-  for (let i = 0; i < n; i++) kinds.push({ type: i % 2 ? "read" : "make", answer: i % 4 < 2 ? 1 : 0 });
-  return shuffle(kinds);
+  const [lo, hi] = level.range;
+  const nums = shuffle(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
+  return shuffle(Array.from({ length: n }, (_, i) => ({ type: i % 2 ? "read" : "make", answer: nums[i % nums.length] })));
 }
 
-// Ask one question. `hints` = practice mode (second try, then show the answer).
-// Calls done(true/false) when it's over.
-function ask(q, hints, done) {
+// Ask one question. `hints` = practice mode (sums shown, second try, then the answer).
+function ask(q, hints, isNew, done) {
   let tries = 0;
+  const one = level.values.length === 1;
+  const rightLine = () => one
+    ? (q.answer === 1 ? "Yes! The light is on, so it's 1." : "Yes! The light is off, so it's 0.")
+    : `Yes! ${b.mathText()}.`;
   const finish = (ok) => {
     if (ok) {
       sfx.right(); cheer(); addStar();
       $("soloDigit").textContent = q.answer;
-      say(q.answer === 1 ? "Yes! The light is on, so it's 1." : "Yes! The light is off, so it's 0.");
+      if (!one) $("soloSum").textContent = b.mathText();
+      say(rightLine());
     }
     setActions("");
-    later(() => done(ok), ok ? 1600 : 2600);
+    later(() => done(ok), ok ? 1700 : 2800);
   };
-  const miss = (light) => {
+  const miss = () => {
     tries++;
     sfx.wrong();
     if (hints && tries < 2) {
-      say("Not quite! Remember: lit up means 1, dark means 0. Try again!");
-      light.classList.add("blink");
-      later(() => light.classList.remove("blink"), 900);
+      say(one ? "Not quite! Remember: lit up means 1, dark means 0. Try again!"
+              : "Not quite! Add up the numbers over the lit lights. Try again!");
+      b.els.forEach((el) => el.classList.add("blink"));
+      later(() => b.els.forEach((el) => el.classList.remove("blink")), 900);
       return;
     }
     if (hints) {
-      // show the answer, then move on at the same level
-      light.classList.toggle("on", q.answer === 1);
+      b.set(q.answer);
       $("soloDigit").textContent = q.answer;
-      say(q.answer === 1 ? "Here's 1: the light is on. You'll get the next one!" : "Here's 0: the light is off. You'll get the next one!");
+      if (!one) $("soloSum").textContent = b.mathText();
+      say(one ? `Here's ${q.answer}: the light is ${q.answer ? "on" : "off"}. You'll get the next one!`
+              : `Here's ${q.answer}: ${b.mathText()}. You'll get the next one!`);
     } else {
       say("Hmm, not that one. Keep going!");
     }
     finish(false);
   };
 
+  const vals = level.values;
+  let b;
   if (q.type === "make") {
-    // start the light in the wrong state so there's something to do
-    const light = board({ prompt: `Make the number <b>${q.answer}</b>`, lit: q.answer === 0, canTap: true });
-    say(`Make the number ${q.answer}. Tap the light, then press check.`);
+    // start from a different pattern than the answer so there's something to do
+    let start;
+    do { start = Math.floor(Math.random() * (2 ** vals.length)); } while (start === q.answer || start > level.range[1] && vals.length > 1);
+    b = board({ prompt: `Make the number <b>${q.answer}</b>`, lights: lightsFor(start, vals), canTap: true, showMath: hints, isNew });
+    say(isNew ? `Meet the new light! It's worth ${vals[0]}. Now make the number ${q.answer}.`
+              : `Make the number ${q.answer}. Tap the lights, then press check.`);
     setActions(`<button class="big-btn" id="check">Check</button>`);
-    $("check").addEventListener("click", () => {
-      (isLit() ? 1 : 0) === q.answer ? finish(true) : miss(light);
-    });
+    $("check").addEventListener("click", () => (b.read() === q.answer ? finish(true) : miss()));
   } else {
-    const light = board({ prompt: "What number is this?", lit: q.answer === 1, canTap: false });
-    say("What number is this light showing?");
-    setActions(`<button class="answer" data-n="0">0</button><button class="answer" data-n="1">1</button>`);
-    actions.querySelectorAll(".answer").forEach((b) =>
-      b.addEventListener("click", () => (Number(b.dataset.n) === q.answer ? finish(true) : miss(light))));
+    b = board({ prompt: "What number is this?", lights: lightsFor(q.answer, vals), canTap: false, showMath: false, isNew });
+    say(isNew ? `Meet the new light! It's worth ${vals[0]}. What number is this?` : "What number are the lights showing?");
+    const [lo, hi] = level.range;
+    setActions(Array.from({ length: hi - lo + 1 }, (_, i) => `<button class="answer" data-n="${lo + i}">${lo + i}</button>`).join(""));
+    actions.querySelectorAll(".answer").forEach((btn) =>
+      btn.addEventListener("click", () => (Number(btn.dataset.n) === q.answer ? finish(true) : miss())));
   }
 }
 
 // ---------- phase 2: practice ----------
-function practicePhase(rounds) {
+function practicePhase(rounds, first = false) {
   clearTimers();
   const qs = makeQuestions(rounds);
   let i = 0;
   const next = () => {
     if (i === qs.length) return quizIntro();
     setDots(qs.length, i);
-    ask(qs[i++], true, next);
+    const isNew = first && i === 0;
+    ask(qs[i++], true, isNew, next);
   };
   next();
 }
@@ -233,8 +343,10 @@ function practicePhase(rounds) {
 function quizIntro() {
   clearTimers();
   $("dots").innerHTML = "";
-  stage.innerHTML = `<div class="banner"><span class="tag">Quiz time</span><h3>${level.quiz.questions} questions</h3><p>No hints this time. You've got this!</p></div>`;
-  say(`Quiz time! ${level.quiz.questions} questions, no hints. You've got this!`);
+  const { questions, toPass } = level.quiz;
+  const rule = toPass === questions ? "Get them all right to pass." : `Get ${toPass} right to pass.`;
+  stage.innerHTML = `<div class="banner"><span class="tag">Quiz time</span><h3>${questions} questions</h3><p>No hints this time. ${rule} You've got this!</p></div>`;
+  say(`Quiz time! ${questions} questions, no hints. ${rule} You've got this!`);
   setActions(`<button class="big-btn pulse" id="startQuiz">Start the quiz</button>`);
   $("startQuiz").addEventListener("click", () => { sfx.tap(); quizPhase(); });
 }
@@ -250,7 +362,7 @@ function quizPhase() {
       return right >= level.quiz.toPass ? winPhase() : tryAgainPhase(right);
     }
     setDots(qs.length, results.length, results);
-    ask(qs[results.length], false, next);
+    ask(qs[results.length], false, false, next);
   };
   next();
 }
@@ -268,7 +380,7 @@ function winPhase() {
   $("dots").innerHTML = "";
   const joke = JOKES.find((j) => j.id === level.joke);
   progress.update((p) => {
-    if (!p.passed.includes(1)) p.passed.push(1);
+    if (!p.passed.includes(level.n)) p.passed.push(level.n);
     if (!p.jokes.includes(joke.id)) p.jokes.push(joke.id);
   });
   sfx.win(); cheer();
@@ -276,7 +388,7 @@ function winPhase() {
     `<i style="left:${Math.random() * 100}%;animation-delay:${(Math.random() * 0.6).toFixed(2)}s;background:${["#f5e27a", "#557d18", "#2f55a4", "#ff9fb8", "#bdf0ff"][i % 5]}"></i>`).join("");
   stage.innerHTML = `
     <div class="confetti" aria-hidden="true">${confetti}</div>
-    <div class="banner win"><span class="tag">Level 1 passed!</span><h3>You can read a bit!</h3>
+    <div class="banner win"><span class="tag">Level ${level.n} passed!</span><h3>${level.winLine}</h3>
       <div class="joke"><p class="q">${joke.q}</p><p class="a" id="punch" hidden>${joke.a}</p></div>
     </div>`;
   say(`You did it! Here's a joke for you. ${joke.q}`);
@@ -285,12 +397,16 @@ function winPhase() {
     $("punch").hidden = false;
     say(joke.a);
     sfx.right(); cheer();
+    const nextLevel = LEVELS[level.n + 1];
     setActions(`
       <button class="big-btn ghost" id="openBook">Bitsy's book</button>
-      <button class="big-btn" id="backClock">Back to the clock</button>`);
+      ${nextLevel ? `<button class="big-btn" id="nextLevel">Level ${level.n + 1}</button>` : `<button class="big-btn" id="backClock">Back to the clock</button>`}`);
     $("openBook").addEventListener("click", openBook);
-    $("backClock").addEventListener("click", exitGame);
-    later(() => say("Level 2 is coming soon. It has two lights!"), 3500);
+    if (nextLevel) $("nextLevel").addEventListener("click", () => startGame(level.n + 1));
+    else {
+      $("backClock").addEventListener("click", exitGame);
+      later(() => say(`Level ${level.n + 1} is coming soon!`), 3500);
+    }
   });
 }
 

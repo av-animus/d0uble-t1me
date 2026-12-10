@@ -117,8 +117,8 @@ try { mathSaved = localStorage.getItem("dt-math") === "1"; } catch {}
 setMath(mathSaved);
 mathBtn.addEventListener("click", () => setMath(!document.body.classList.contains("math")));
 
-// The big yellow button starts the game (level 1 for now).
-$("playBtn").addEventListener("click", () => startGame(1));
+// The big yellow button starts the game: level 1 the first time, then a level picker.
+$("playBtn").addEventListener("click", () => startGame());
 
 // ---------- 6. Keep the screen awake while the clock shows ----------
 // Supported on recent iPadOS and Android. If it isn't, the clock still works;
