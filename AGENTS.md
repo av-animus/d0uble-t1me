@@ -39,3 +39,6 @@ on the background `#23262b` is 4.8:1.
 - Bump `VERSION` in `sw.js` on every change so tablets pick up the new files.
 - Test in tablet landscape (1194x834) and portrait (834x1194) before pushing.
 - Bitsy's jokes must be clean and age-appropriate. Bitsy is she/her.
+- Debug mode: add `?debug` to the address to unlock every level and show a bar that
+  jumps to any part of a level (`?debug=0` turns it off; it's remembered per device).
+  The Win button saves the level as passed, and Reset progress clears it.

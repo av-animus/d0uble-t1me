@@ -402,3 +402,17 @@ body:not(.math) .clock .mathrow, body:not(.math) .clock .mathrow *, .mathrow.hid
 .solo-unit .mnum { font-size: 52px; }
 .solo-unit .mtotal { font-size: 44px; }
 .solo-unit .marrow svg { height: 44px; }
+
+/* ---------- debug bar (only with ?debug in the address) ---------- */
+/* #f5e27a on #111317 is 14.2:1, #fff on #3a3f48 is 10.6:1, #fff on #557d18 (pressed) is 4.85:1; all pass AA */
+.debug-bar {
+  position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 50;
+  display: flex; gap: 6px; align-items: center; padding: 5px 8px;
+  background: #111317; border: 2px dashed #f5e27a; border-radius: 12px;
+  font: 700 13px Nunito, sans-serif;
+}
+.debug-bar span { color: #f5e27a; font: 400 12px Silkscreen, monospace; margin-right: 4px; }
+.debug-bar button { white-space: nowrap; font: inherit; color: #fff; background: #3a3f48; border: 0; border-radius: 8px; padding: 6px 9px; cursor: pointer; }
+.debug-bar button:active { background: #557d18; }
+/* lift the game up so the bar never covers Bitsy or the big buttons */
+body.debug .game { padding-bottom: 52px; box-sizing: border-box; }

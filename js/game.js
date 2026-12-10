@@ -58,6 +58,48 @@ function setDots(total, done, results = []) {
   }).join("");
 }
 
+// ---------- debug mode (for grown-ups testing the game) ----------
+// Open the app with ?debug at the end of the address to turn it on, and ?debug=0 to turn it off.
+// It is remembered on this device. In debug mode every level is unlocked, and a small bar
+// lets you jump straight to any part of a level.
+const params = new URLSearchParams(location.search);
+if (params.has("debug")) localStorage.setItem("dt-debug", params.get("debug") === "0" ? "0" : "1");
+const DEBUG = localStorage.getItem("dt-debug") === "1";
+
+function debugBar() {
+  if (!DEBUG) return;
+  const bar = document.createElement("div");
+  bar.className = "debug-bar";
+  bar.innerHTML = `<span>Debug</span>
+    <button data-go="levels">Levels</button>
+    <button data-go="prev">◀ Level</button>
+    <button data-go="next">Level ▶</button>
+    <button data-go="fact">Fact</button>
+    <button data-go="practice">Practice</button>
+    <button data-go="quiz">Quiz</button>
+    <button data-go="win">Win</button>
+    <button data-go="reset">Reset progress</button>`;
+  $("game").append(bar);
+  document.body.classList.add("debug"); // makes room for the bar at the bottom
+  bar.addEventListener("click", (e) => {
+    const go = e.target.dataset.go;
+    if (!go) return;
+    const n = level ? level.n : 1;
+    const last = Math.max(...Object.keys(LEVELS).map(Number));
+    if (go === "levels") return levelPicker();
+    if (go === "reset") { localStorage.removeItem("dt-progress"); showStars(); return levelPicker(); }
+    if (go === "prev") return beginLevel(Math.max(1, n - 1));
+    if (go === "next") return beginLevel(Math.min(last, n + 1));
+    if (!level) beginLevel(1);
+    $("levelTitle").textContent = level.title;
+    if (go === "fact") factPhase();
+    if (go === "practice") practicePhase(level.practiceRounds, true);
+    if (go === "quiz") quizIntro();
+    if (go === "win") winPhase();
+  });
+}
+debugBar();
+
 // ---------- opening and closing the game ----------
 export function startGame(levelNumber) {
   $("screen").hidden = true;
@@ -67,7 +109,7 @@ export function startGame(levelNumber) {
   lastTouch = Date.now();
   if (levelNumber) return beginLevel(levelNumber);
   // First time: straight into level 1. After that: pick a level.
-  if (progress.load().passed.length === 0) beginLevel(1);
+  if (progress.load().passed.length === 0 && !DEBUG) beginLevel(1);
   else levelPicker();
 }
 
@@ -84,7 +126,7 @@ function levelPicker() {
   $("levelTitle").textContent = "Pick a level";
   $("dots").innerHTML = "";
   stage.innerHTML = `<div class="picker">${Object.values(LEVELS).map((l) => {
-    const open = l.n === 1 || p.passed.includes(l.n - 1);
+    const open = DEBUG || l.n === 1 || p.passed.includes(l.n - 1);
     const done = p.passed.includes(l.n);
     return `<button class="pick ${done ? "done" : ""}" data-n="${l.n}" ${open ? "" : "disabled"}>
       <span class="pick-n">${l.n}</span>
